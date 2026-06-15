@@ -6,7 +6,7 @@ compatibility_date = "2026-01-01"
 #   npx wrangler kv namespace create TRAINS
 [[kv_namespaces]]
 binding = "TRAINS"
-id = "PASTE_YOUR_KV_NAMESPACE_ID_HERE"
+id = "0db0e7d0dff347b58cf983c9bf8dbda9"
 
 # Optional: protect /catch and /undo with a key. Set it as a secret, not here:
 #   npx wrangler secret put API_KEY
