@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Train Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f13;
+      --surface: #1a1a24;
+      --surface2: #22222f;
+      --border: #2e2e40;
+      --accent: #5eabd0;
+      --accent2: #7c6fcd;
+      --accent3: #e07b5a;
+      --accent4: #5ec47a;
+      --text: #e8e8f0;
+      --muted: #7a7a96;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+    }
+
+    header {
+      max-width: 560px;
+      margin: 0 auto 28px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .header-left h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    .header-left .sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .header-btns { display: flex; gap: 8px; align-items: center; }
+    .icon-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 1rem;
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .icon-btn:hover { color: var(--text); border-color: var(--accent); }
+    .icon-btn.active { color: var(--accent); border-color: var(--accent); }
+
+    /* Main counter card */
+    .counter-card {
+      max-width: 560px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 40px 28px 32px;
+      text-align: center;
+    }
+    .train-emoji { font-size: 3rem; line-height: 1; }
+    .count-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-top: 18px;
+    }
+    .count-value {
+      font-size: 5rem;
+      font-weight: 800;
+      letter-spacing: -2px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      margin: 6px 0 4px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      transition: transform 0.15s cubic-bezier(.4,0,.2,1);
+    }
+    .count-value.bump { transform: scale(1.12); }
+    .count-state {
+      font-size: 0.8rem;
+      color: var(--muted);
+      min-height: 18px;
+    }
+    .count-state.error { color: var(--accent3); }
+    .count-state.synced { color: var(--accent4); }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: opacity 0.15s, transform 0.1s, background 0.15s;
+      font-family: inherit;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.4; cursor: default; }
+
+    .btn-catch {
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      color: #fff;
+      font-size: 1.05rem;
+      padding: 16px 24px;
+      width: 100%;
+      margin-top: 28px;
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .btn-secondary {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.85rem;
+      padding: 10px 16px;
+      flex: 1;
+    }
+    .btn-secondary:hover { border-color: var(--accent); }
+
+    /* Stats */
+    .stats-row {
+      max-width: 560px;
+      margin: 16px auto 0;
+      display: flex;
+      gap: 12px;
+    }
+    .stat-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      flex: 1;
+      text-align: center;
+    }
+    .stat-chip .val { font-size: 1.4rem; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .stat-chip .lbl { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+    /* Recent log */
+    .log-section { max-width: 560px; margin: 28px auto 0; }
+    .log-section h2 {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .log-list { display: flex; flex-direction: column; gap: 8px; }
+    .log-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+    }
+    .log-item .dot { font-size: 1rem; }
+    .log-item .when { color: var(--muted); margin-left: auto; font-size: 0.78rem; }
+    .log-empty { color: var(--muted); font-size: 0.85rem; }
+
+    /* Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      width: min(480px, calc(100vw - 32px));
+      box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+    }
+    .modal h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+    .modal .modal-sub { font-size: 0.8rem; color: var(--muted); margin-bottom: 24px; line-height: 1.5; }
+    .field { margin-bottom: 16px; }
+    .field label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+    .field input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      padding: 10px 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .field input:focus { border-color: var(--accent); }
+    .field .hint { font-size: 0.74rem; color: var(--muted); margin-top: 5px; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 20px; align-items: center; }
+    .btn-test { background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 10px 16px; }
+    .btn-primary { background: var(--accent); color: #fff; flex: 1; text-align: center; padding: 10px 16px; }
+    .test-status { font-size: 0.8rem; color: var(--muted); flex: 1; }
+    .test-status.ok { color: var(--accent4); }
+    .test-status.err { color: var(--accent3); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>Train Tracker</h1>
+    <div class="sub">Total trains caught, synced via Cloudflare</div>
+  </div>
+  <div class="header-btns">
+    <button class="icon-btn" id="settingsBtn" title="Backend settings">⚙️</button>
+  </div>
+</header>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <h2>Cloudflare Backend</h2>
+    <p class="modal-sub">
+      Deploy the included <strong>worker.js</strong> as a Cloudflare Worker (with a KV namespace), then paste its URL below.
+      The count is stored in Cloudflare KV so it persists across devices.
+    </p>
+    <div class="field">
+      <label>Worker URL</label>
+      <input type="text" id="workerUrl" placeholder="https://train-tracker.your-name.workers.dev">
+      <div class="hint">The full https URL of your deployed Worker.</div>
+    </div>
+    <div class="field">
+      <label>API Key (optional)</label>
+      <input type="password" id="apiKey" placeholder="Only if you set API_KEY on the Worker">
+      <div class="hint">Protects the increment endpoint. Leave blank if unset.</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-test" onclick="testBackend()">Test</button>
+      <span class="test-status" id="testStatus"></span>
+      <button class="btn btn-primary" onclick="saveSettings()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="counter-card">
+  <div class="train-emoji">🚆</div>
+  <div class="count-label">Trains Caught</div>
+  <div class="count-value" id="countValue">—</div>
+  <div class="count-state" id="countState">Loading…</div>
+  <button class="btn btn-catch" id="catchBtn" onclick="catchTrain()">🎫 I caught a train!</button>
+  <div class="btn-row">
+    <button class="btn btn-secondary" id="undoBtn" onclick="undoCatch()">↩ Undo</button>
+    <button class="btn btn-secondary" onclick="refresh()">⟳ Refresh</button>
+  </div>
+</div>
+
+<div class="stats-row">
+  <div class="stat-chip"><div class="val" id="statToday">0</div><div class="lbl">Today</div></div>
+  <div class="stat-chip"><div class="val" id="statWeek">0</div><div class="lbl">This Week</div></div>
+  <div class="stat-chip"><div class="val" id="statTotal">0</div><div class="lbl">All Time</div></div>
+</div>
+
+<div class="log-section">
+  <h2>Recent Catches</h2>
+  <div class="log-list" id="logList"><div class="log-empty">No trains logged yet.</div></div>
+</div>
+
+<script>
+// ---- settings ----
+function loadSettings() {
+  try { return JSON.parse(localStorage.getItem('trainSettings') || '{}'); } catch { return {}; }
+}
+function saveSettings() {
+  const url = document.getElementById('workerUrl').value.trim().replace(/\/$/, '');
+  const key = document.getElementById('apiKey').value.trim();
+  localStorage.setItem('trainSettings', JSON.stringify({ url, key }));
+  closeSettings();
+  refresh();
+}
+function openSettings() {
+  const s = loadSettings();
+  document.getElementById('workerUrl').value = s.url || '';
+  document.getElementById('apiKey').value = s.key || '';
+  document.getElementById('testStatus').textContent = '';
+  document.getElementById('settingsModal').classList.add('open');
+  document.getElementById('settingsBtn').classList.add('active');
+}
+function closeSettings() {
+  document.getElementById('settingsModal').classList.remove('open');
+  document.getElementById('settingsBtn').classList.remove('active');
+}
+
+function authHeaders() {
+  const s = loadSettings();
+  return s.key ? { 'Authorization': 'Bearer ' + s.key } : {};
+}
+
+async function testBackend() {
+  const url = document.getElementById('workerUrl').value.trim().replace(/\/$/, '');
+  const el = document.getElementById('testStatus');
+  if (!url) { el.textContent = 'Enter a Worker URL first.'; el.className = 'test-status err'; return; }
+  el.textContent = 'Testing…'; el.className = 'test-status';
+  try {
+    const res = await fetch(url + '/count');
+    if (res.ok) {
+      const d = await res.json();
+      el.textContent = `✓ Connected — count is ${d.count}`; el.className = 'test-status ok';
+    } else {
+      el.textContent = `Error ${res.status}`; el.className = 'test-status err';
+    }
+  } catch (e) {
+    el.textContent = 'Could not reach Worker. Check the URL.'; el.className = 'test-status err';
+  }
+}
+
+// ---- state ----
+let state = { count: 0, log: [] };
+
+function setState(msg, cls) {
+  const el = document.getElementById('countState');
+  el.textContent = msg;
+  el.className = 'count-state' + (cls ? ' ' + cls : '');
+}
+
+function bump() {
+  const el = document.getElementById('countValue');
+  el.classList.add('bump');
+  setTimeout(() => el.classList.remove('bump'), 150);
+}
+
+function render() {
+  document.getElementById('countValue').textContent = state.count;
+  document.getElementById('statTotal').textContent = state.count;
+
+  const now = new Date();
+  const startOfDay = new Date(now); startOfDay.setHours(0,0,0,0);
+  const startOfWeek = new Date(now); startOfWeek.setDate(now.getDate() - now.getDay()); startOfWeek.setHours(0,0,0,0);
+
+  const log = state.log || [];
+  const today = log.filter(t => new Date(t) >= startOfDay).length;
+  const week = log.filter(t => new Date(t) >= startOfWeek).length;
+  document.getElementById('statToday').textContent = today;
+  document.getElementById('statWeek').textContent = week;
+
+  const list = document.getElementById('logList');
+  if (!log.length) {
+    list.innerHTML = '<div class="log-empty">No trains logged yet.</div>';
+  } else {
+    list.innerHTML = log.slice(-10).reverse().map(t => {
+      const d = new Date(t);
+      const when = d.toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' });
+      return `<div class="log-item"><span class="dot">🚆</span><span>Caught a train</span><span class="when">${when}</span></div>`;
+    }).join('');
+  }
+}
+
+async function refresh() {
+  const s = loadSettings();
+  if (!s.url) { setState('No backend set — open ⚙️ settings.', 'error'); return; }
+  setState('Loading…');
+  try {
+    const res = await fetch(s.url + '/count');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const d = await res.json();
+    state.count = d.count || 0;
+    state.log = d.log || [];
+    render();
+    setState('✓ Synced with Cloudflare', 'synced');
+  } catch (e) {
+    setState('Could not reach backend. Check ⚙️ settings.', 'error');
+  }
+}
+
+async function catchTrain() {
+  const s = loadSettings();
+  if (!s.url) { openSettings(); return; }
+  const btn = document.getElementById('catchBtn');
+  btn.disabled = true;
+  // optimistic update
+  state.count += 1;
+  state.log = [...(state.log || []), new Date().toISOString()];
+  render(); bump();
+  setState('Saving…');
+  try {
+    const res = await fetch(s.url + '/catch', { method: 'POST', headers: authHeaders() });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const d = await res.json();
+    state.count = d.count;
+    state.log = d.log || state.log;
+    render();
+    setState('✓ Synced with Cloudflare', 'synced');
+  } catch (e) {
+    setState('Save failed — will retry on refresh.', 'error');
+    await refresh();
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function undoCatch() {
+  const s = loadSettings();
+  if (!s.url) { openSettings(); return; }
+  if (state.count <= 0) return;
+  const btn = document.getElementById('undoBtn');
+  btn.disabled = true;
+  state.count = Math.max(0, state.count - 1);
+  state.log = (state.log || []).slice(0, -1);
+  render();
+  setState('Saving…');
+  try {
+    const res = await fetch(s.url + '/undo', { method: 'POST', headers: authHeaders() });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const d = await res.json();
+    state.count = d.count;
+    state.log = d.log || state.log;
+    render();
+    setState('✓ Synced with Cloudflare', 'synced');
+  } catch (e) {
+    setState('Undo failed — will retry on refresh.', 'error');
+    await refresh();
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+document.getElementById('settingsBtn').addEventListener('click', openSettings);
+document.getElementById('settingsModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeSettings(); });
+
+refresh();
+</script>
+</body>
+</html>

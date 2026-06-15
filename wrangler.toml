@@ -1,0 +1,12 @@
+name = "train-tracker"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# Create the KV namespace first, then paste its id below:
+#   npx wrangler kv namespace create TRAINS
+[[kv_namespaces]]
+binding = "TRAINS"
+id = "PASTE_YOUR_KV_NAMESPACE_ID_HERE"
+
+# Optional: protect /catch and /undo with a key. Set it as a secret, not here:
+#   npx wrangler secret put API_KEY
